@@ -1,0 +1,73 @@
+# OBS Maintenance Project
+
+OBS (Open Broadcaster Software) のバグ修正・メンテナンスを行うプロジェクト。
+
+## プロジェクト概要
+
+- OBS本体やプラグインのバグを調査・修正する
+- パッチやフィックスを管理する
+- ライセンス: MIT
+
+## リポジトリ
+
+- GitHub: git@github.com:akiraak/obs-maintenance.git
+- メインブランチ: main
+
+## ディレクトリ構成
+
+```
+obs-maintenance/
+├── CLAUDE.md
+├── LICENSE
+├── .gitignore           # repos/ を除外
+├── repos/               # 外部リポジトリ（git管理外）
+│   ├── ai-twitch-cast/  # バグ発見元リポジトリ
+│   └── obs-studio/      # OBS本体ソース（修正・ビルド・テスト用）
+└── analysis/            # バグ分析ドキュメント
+    ├── 001-ghost-input-after-remove.md  # バグ分析・修正・検証
+    ├── 001-submit-plan.md               # PR提出手順
+    └── 001-issue-comment.md             # Issue コメント案
+```
+
+## バグ一覧
+
+| ID | タイトル | upstream Issue | ステータス | ドキュメント |
+|----|---------|---------------|-----------|-------------|
+| 001 | 入力削除後にゴースト入力が残る | [#12919](https://github.com/obsproject/obs-studio/issues/12919) | 修正実装・テスト済み・PR提出準備中 | [分析](analysis/001-ghost-input-after-remove.md) / [提出計画](analysis/001-submit-plan.md) |
+
+## 開発ルール
+
+- コミットメッセージは変更内容を簡潔に記述する
+- バグ修正は対象のOBSバージョンとIssue番号を明記する
+- 分析ドキュメントは `analysis/` に `NNN-短い説明.md` の形式で保存する
+- 言語: ユーザーとのやり取りは日本語で行う
+
+## OBS ビルド手順（libobs のみ）
+
+```bash
+cd repos/obs-studio
+
+# 依存関係 (Ubuntu 24.04)
+sudo apt-get install cmake ninja-build pkg-config extra-cmake-modules \
+  libsimde-dev uthash-dev libjansson-dev libcurl4-openssl-dev \
+  libavformat-dev libavutil-dev libswscale-dev libswresample-dev libavcodec-dev \
+  libx11-dev libx11-xcb-dev libwayland-dev libpulse-dev libpipewire-0.3-dev \
+  libgl1-mesa-dev libdrm-dev libgbm-dev libxcb-randr0-dev libxcb-xfixes0-dev \
+  libxcb-shm0-dev libxcb-composite0-dev libxkbcommon-dev \
+  librist-dev libsrt-openssl-dev libqrcodegencpp-dev qt6-base-dev
+
+# CMake 構成（libobs のみ）
+cmake --preset ubuntu \
+  -DENABLE_BROWSER=OFF -DENABLE_VLC=OFF -DENABLE_UI=OFF \
+  -DENABLE_FRONTEND=OFF -DENABLE_PLUGINS=OFF -DENABLE_SCRIPTING=OFF \
+  -DENABLE_WEBRTC=OFF -Wno-dev
+
+# ビルド
+ninja -C build_ubuntu libobs.so
+```
+
+## OBS コントリビューションルール
+
+- コードスタイル: Kernel Normal Form (Linux variant), タブ8カラム, 120カラム制限
+- コミット: `libobs: Fix description` 形式, 50/72ルール, 現在形, 英語
+- **AI生成コードの提出は禁止** — 修正内容を自分で完全に理解し説明できること

@@ -1,0 +1,147 @@
+# Windows で修正済み OBS をビルドして検証する手順
+
+## 前提条件
+
+以下を Windows にインストール:
+
+- **Visual Studio 2022** (17.13.2以上)
+  - ワークロード: 「C++ によるデスクトップ開発」
+  - 個別コンポーネント:
+    - Windows 11 SDK (10.0.22621.0 以上)
+    - C++ ATL for latest v143 build tools (x86 & x64)
+    - MSVC v143 build tools
+- **Git for Windows**
+- **CMake 3.28以上** (Visual Studio に同梱、またはcmake.orgから)
+
+## 手順
+
+### 1. リポジトリをフォーク & クローン（Windows のターミナルで実行）
+
+```powershell
+# PowerShell or Git Bash
+git clone --recursive https://github.com/akiraak/obs-studio.git
+cd obs-studio
+git remote add upstream https://github.com/obsproject/obs-studio.git
+```
+
+> まだフォークしていない場合は、先に GitHub で https://github.com/obsproject/obs-studio を Fork する。
+
+### 2. ブランチ作成 & 修正適用
+
+```powershell
+git checkout -b fix/source-remove-name-cleanup
+```
+
+`libobs/obs-source.c` に以下の2箇所を変更:
+
+#### 変更1: `obs_source_remove()` に名前の即時削除を追加
+
+`obs_source_remove()` 関数内の `obs_source_release(s);` の直前に追加:
+
+```c
+			/* Remove name from public sources immediately so
+			 * the name can be reused even while references to
+			 * this source still exist. */
+			if (!s->context.private && !requires_canvas(s))
+				obs_context_data_remove_name(
+					&s->context,
+					&obs->data.sources_mutex,
+					&obs->data.public_sources);
+```
+
+#### 変更2: `obs_source_destroy()` に二重削除防止ガードを追加
+
+```c
+// 変更前
+	if (!source->context.private) {
+
+// 変更後
+	if (!source->context.private && !source->removed) {
+		/* Name was not yet removed by obs_source_remove(),
+		 * so remove it now during destruction. */
+```
+
+### 3. CMake 構成
+
+```powershell
+cmake --preset windows-x64
+```
+
+> 初回実行時に依存関係が自動ダウンロードされる（数分かかる）。
+> ブラウザソースも含めてフルビルドする場合はオプション不要。
+> 軽量にしたい場合:
+> ```powershell
+> cmake --preset windows-x64 -DENABLE_BROWSER=OFF
+> ```
+
+### 4. ビルド
+
+```powershell
+cmake --build --preset windows-x64 --config Release
+```
+
+> または Visual Studio で `build_x64/obs-studio.sln` を開いて Release ビルド。
+
+### 5. 修正済み OBS を起動
+
+```powershell
+.\build_x64\rundir\Release\bin\64bit\obs64.exe
+```
+
+> 通常インストールの OBS とは別のバイナリが起動する。
+> プロファイルやシーンコレクションは共有されるので注意。
+
+### 6. バグの再現テスト
+
+Python スクリプトで WebSocket 経由でテスト:
+
+```bash
+pip install obsws-python
+```
+
+```python
+import obsws_python as obs
+import time
+
+client = obs.ReqClient(host="localhost", port=4455, password="your_password")
+
+SCENE = "テスト"  # 既存シーン名
+NAME = "ghost_test"
+
+# 1. 作成
+client.create_input(SCENE, NAME, "color_source_v3", {}, True)
+print(f"Created: {NAME}")
+time.sleep(0.5)
+
+# 2. 削除
+client.remove_input(NAME)
+print(f"Removed: {NAME}")
+time.sleep(0.5)
+
+# 3. 同名で再作成（修正前: エラー、修正後: 成功）
+try:
+    client.create_input(SCENE, NAME, "color_source_v3", {}, True)
+    print(f"Re-created: {NAME} -- FIX WORKS!")
+except Exception as e:
+    print(f"Failed to re-create: {e} -- BUG STILL EXISTS")
+
+# cleanup
+try:
+    client.remove_input(NAME)
+except:
+    pass
+```
+
+### 7. 期待される結果
+
+| 状態 | 結果 |
+|------|------|
+| 修正前（通常の OBS） | `Failed to re-create: ... already exists` |
+| 修正後（ビルドした OBS） | `Re-created: ghost_test -- FIX WORKS!` |
+
+## 注意事項
+
+- Windows でのフルビルドは初回10〜30分程度かかる
+- CEF（ブラウザソース）を含むとダウンロードが大きい。`-DENABLE_BROWSER=OFF` で回避可能
+- ビルドした OBS は `build_x64/rundir/` から実行。インストール済みの OBS は影響を受けない
+- WebSocket はデフォルトでポート 4455。OBS 設定 → ツール → WebSocket サーバー設定 で確認
