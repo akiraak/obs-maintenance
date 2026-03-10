@@ -24,17 +24,20 @@ obs-maintenance/
 │   ├── ai-twitch-cast/  # バグ発見元リポジトリ
 │   └── obs-studio/      # OBS本体ソース（修正・ビルド・テスト用）
 └── analysis/            # バグ分析ドキュメント
-    ├── 001-ghost-input-after-remove.md  # バグ分析・修正・検証
-    ├── 001-submit-plan.md               # PR提出手順
-    └── 001-issue-comment.md             # Issue コメント案
+    ├── 001-ghost-input-after-remove.md  # Bug 001: 名前再利用の分析・修正・検証
+    ├── 001-windows-build.md             # Windows ビルド・検証手順
+    ├── 002-mixer-ghost-after-remove.md  # Bug 002: ミキサーゴーストの分析・修正
+    ├── submit-plan.md                   # PR提出計画（001+002統合）
+    └── issue-comment.md                 # Issue #12919 コメント案
 ```
 
 ## バグ一覧
 
 | ID | タイトル | upstream Issue | ステータス | ドキュメント |
 |----|---------|---------------|-----------|-------------|
-| 001 | 入力削除後に名前が再利用できない | [#12919](https://github.com/obsproject/obs-studio/issues/12919) | libobs修正済み・Linux/Windows検証完了・PR提出準備中 | [分析](analysis/001-ghost-input-after-remove.md) / [提出計画](analysis/001-submit-plan.md) / [ビルド手順](analysis/001-windows-build.md) |
-| 002 | 音声ミキサーに削除済みソースのゴーストが残る | [#12919](https://github.com/obsproject/obs-studio/issues/12919) | 調査中 | [分析](analysis/002-mixer-ghost-after-remove.md) |
+| 001 | 入力削除後に名前が再利用できない | [#12919](https://github.com/obsproject/obs-studio/issues/12919) | libobs修正済み・Linux/Windows検証完了 | [分析](analysis/001-ghost-input-after-remove.md) / [ビルド手順](analysis/001-windows-build.md) |
+| 002 | 音声ミキサーに削除済みソースのゴーストが残る | [#12919](https://github.com/obsproject/obs-studio/issues/12919) | frontend修正済み・Windows検証完了 | [分析](analysis/002-mixer-ghost-after-remove.md) |
+| — | PR提出計画（001+002統合） | [#12919](https://github.com/obsproject/obs-studio/issues/12919) | 準備中 | [提出計画](analysis/submit-plan.md) / [Issueコメント案](analysis/issue-comment.md) |
 
 ## 開発ルール
 
