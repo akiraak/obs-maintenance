@@ -13,22 +13,33 @@
 - **Git for Windows**
 - **CMake 3.28以上** (Visual Studio に同梱、またはcmake.orgから)
 
+## パス
+
+- Windows: `C:\Users\akira\Downloads\obs-studio`
+- WSL: `/mnt/c/Users/akira/Downloads/obs-studio`
+
+WSL から修正の適用が可能。ビルドは Windows 側で実行する。
+
 ## 手順
 
-### 1. リポジトリをクローン（Windows のターミナルで実行）
+### 1. リポジトリをクローン（Windows の PowerShell で実行）
 
 ```powershell
-# PowerShell or Git Bash
+cd ~\Downloads
 git clone --recursive https://github.com/obsproject/obs-studio.git
 cd obs-studio
 ```
 
 > `--recursive` はサブモジュール取得に必要。初回は数分かかる。
 
-### 2. ブランチ作成 & 修正適用
+### 2. 修正適用
 
-```powershell
-git checkout -b fix/source-remove-name-cleanup
+WSL から修正を適用できる:
+
+```bash
+# WSL 側
+cd /mnt/c/Users/akira/Downloads/obs-studio
+# Claude Code で libobs/obs-source.c を編集
 ```
 
 `libobs/obs-source.c` に以下の2箇所を変更:
@@ -60,9 +71,10 @@ git checkout -b fix/source-remove-name-cleanup
 		 * so remove it now during destruction. */
 ```
 
-### 3. CMake 構成
+### 3. CMake 構成（Windows の PowerShell で実行）
 
 ```powershell
+cd ~\Downloads\obs-studio
 cmake --preset windows-x64
 ```
 
