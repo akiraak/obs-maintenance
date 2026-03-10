@@ -1,6 +1,6 @@
 # OBS Bug: 入力削除後にゴースト入力が残る問題
 
-## ステータス: 修正実装済み・検証完了
+## ステータス: libobs修正 — 実装・Linux/Windows検証完了 / フロントエンド修正 — 調査中
 
 ## 関連Issue
 
@@ -284,6 +284,52 @@ Issue #12919 は 2025年12月15日に報告され、2026年3月時点で **未�
 2. obs-websocket API で `RemoveInput` を呼び出す
 3. 即座に同名の `CreateInput` を呼び出す
 4. → 「already exists」エラーが発生
+
+## Windows 検証結果
+
+### ビルド環境
+
+- Windows 11 23H2, Visual Studio 2022 (MSVC v143)
+- OBS Studio 32.1.0 (git tag)
+- CMake preset: `windows-x64` + `-DENABLE_AJA=OFF -DENABLE_QSV11=OFF`
+- ビルド: `cmake --build --preset windows-x64 --config Release`
+- インストール: `cmake --install build_x64 --config Release --prefix build_x64/installed`
+
+### 検証方法
+
+インストール済み OBS 32.0.4 の `obs.dll` を修正版で差し替えて検証。
+32.0.4 → 32.1.0 間の API 変更は新規関数追加のみ（ABI 互換性あり）。
+
+```powershell
+# 管理者 PowerShell で実行
+Copy-Item "C:\Program Files\obs-studio\bin\64bit\obs.dll" "C:\Program Files\obs-studio\bin\64bit\obs.dll.bak"
+Copy-Item "C:\Users\akira\Downloads\obs-studio\build_x64\installed\bin\64bit\obs.dll" "C:\Program Files\obs-studio\bin\64bit\obs.dll" -Force
+```
+
+### 検証結果
+
+ai-twitch-cast の WebUI から Teardown → Setup を実行:
+
+| 項目 | 結果 |
+|------|------|
+| OBS バージョン | 32.1.0（修正版 DLL が読み込まれた） |
+| Teardown | 全入力の削除成功 |
+| Setup | **0 エラーで完了**（3シーン, 10ソース） |
+| "already exists" エラー | **発生せず** |
+| リネーム回避策の発動 | **なし**（不要になった） |
+
+修正前は Setup 時に "already exists" エラーが発生し、ゴースト入力のリネーム退避が必要だった。
+修正後は名前が即座に解放され、回避策なしで正常に再作成できた。
+
+### 未解決: 音声ミキサーのゴースト表示
+
+obs.dll の修正で名前の再利用は解決したが、音声ミキサーにゴースト入力が残る UI 表示の問題は別の原因で発生している。
+
+- `obs_enum_sources()` は `removed` フラグをチェックせずにソースを列挙する
+- `AudioMixer::obsSourceRemove()` は `source_remove` シグナルで正しく呼ばれるが、ソースへの参照が残っている間はソース自体が生存し続ける
+- これは libobs のソースライフサイクル設計に起因するフロントエンド側の問題
+
+→ [002-mixer-ghost-after-remove.md](002-mixer-ghost-after-remove.md) で追跡
 
 ## 参考
 

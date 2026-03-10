@@ -93,16 +93,48 @@ cmake --build --preset windows-x64 --config Release
 
 > または Visual Studio で `build_x64/obs-studio.sln` を開いて Release ビルド。
 
-### 5. 修正済み OBS を起動
+### 5. インストール
 
 ```powershell
-.\build_x64\rundir\Release\bin\64bit\obs64.exe
+cmake --install build_x64 --config Release --prefix build_x64\installed
 ```
 
-> 通常インストールの OBS とは別のバイナリが起動する。
-> プロファイルやシーンコレクションは共有されるので注意。
+### 6. 修正済みバイナリでインストール済み OBS を検証
 
-### 6. バグの再現テスト
+ソースからビルドした OBS のフル起動はテーマ読み込みの問題がある。
+代わりに、インストール済み OBS のバイナリを差し替えて検証する。
+
+修正は2つのバイナリに含まれる:
+- `obs.dll` — libobs（名前再利用の修正 / Bug 001）
+- `obs64.exe` — フロントエンド（ミキサーゴースト修正 / Bug 002）
+
+```powershell
+# 管理者 PowerShell で実行
+# OBS が起動中なら先に終了する
+Stop-Process -Name obs64 -Force -ErrorAction SilentlyContinue
+
+# バックアップ
+Copy-Item "C:\Program Files\obs-studio\bin\64bit\obs.dll" "C:\Program Files\obs-studio\bin\64bit\obs.dll.bak"
+Copy-Item "C:\Program Files\obs-studio\bin\64bit\obs64.exe" "C:\Program Files\obs-studio\bin\64bit\obs64.exe.bak"
+
+# 修正版で差し替え
+$src = "C:\Users\akira\Downloads\obs-studio\build_x64\installed\bin\64bit"
+$dst = "C:\Program Files\obs-studio\bin\64bit"
+Copy-Item "$src\obs.dll" "$dst\obs.dll" -Force
+Copy-Item "$src\obs64.exe" "$dst\obs64.exe" -Force
+```
+
+> 32.0.4 → 32.1.0 間の API 変更は新規関数追加のみ（ABI 互換性あり）。
+> OBS ログで `OBS 32.1.0` と表示されれば差し替え成功。
+
+元に戻す場合:
+
+```powershell
+Move-Item "C:\Program Files\obs-studio\bin\64bit\obs.dll.bak" "C:\Program Files\obs-studio\bin\64bit\obs.dll" -Force
+Move-Item "C:\Program Files\obs-studio\bin\64bit\obs64.exe.bak" "C:\Program Files\obs-studio\bin\64bit\obs64.exe" -Force
+```
+
+### 7. バグの再現テスト
 
 Python スクリプトで WebSocket 経由でテスト:
 
@@ -143,7 +175,7 @@ except:
     pass
 ```
 
-### 7. 期待される結果
+### 8. 期待される結果
 
 | 状態 | 結果 |
 |------|------|

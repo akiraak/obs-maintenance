@@ -33,7 +33,8 @@ obs-maintenance/
 
 | ID | タイトル | upstream Issue | ステータス | ドキュメント |
 |----|---------|---------------|-----------|-------------|
-| 001 | 入力削除後にゴースト入力が残る | [#12919](https://github.com/obsproject/obs-studio/issues/12919) | 修正実装・テスト済み・PR提出準備中 | [分析](analysis/001-ghost-input-after-remove.md) / [提出計画](analysis/001-submit-plan.md) |
+| 001 | 入力削除後に名前が再利用できない | [#12919](https://github.com/obsproject/obs-studio/issues/12919) | libobs修正済み・Linux/Windows検証完了・PR提出準備中 | [分析](analysis/001-ghost-input-after-remove.md) / [提出計画](analysis/001-submit-plan.md) / [ビルド手順](analysis/001-windows-build.md) |
+| 002 | 音声ミキサーに削除済みソースのゴーストが残る | [#12919](https://github.com/obsproject/obs-studio/issues/12919) | 調査中 | [分析](analysis/002-mixer-ghost-after-remove.md) |
 
 ## 開発ルール
 
