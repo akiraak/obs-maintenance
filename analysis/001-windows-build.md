@@ -15,16 +15,15 @@
 
 ## 手順
 
-### 1. リポジトリをフォーク & クローン（Windows のターミナルで実行）
+### 1. リポジトリをクローン（Windows のターミナルで実行）
 
 ```powershell
 # PowerShell or Git Bash
-git clone --recursive https://github.com/akiraak/obs-studio.git
+git clone --recursive https://github.com/obsproject/obs-studio.git
 cd obs-studio
-git remote add upstream https://github.com/obsproject/obs-studio.git
 ```
 
-> まだフォークしていない場合は、先に GitHub で https://github.com/obsproject/obs-studio を Fork する。
+> `--recursive` はサブモジュール取得に必要。初回は数分かかる。
 
 ### 2. ブランチ作成 & 修正適用
 
